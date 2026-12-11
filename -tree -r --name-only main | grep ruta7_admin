@@ -1,0 +1,37 @@
+[33m28c620c[m[33m ([m[1;32mmain[m[33m)[m feat: add Ruta 7 admin web panel
+ ruta7_admin/.gitignore                                                           |  48 [32m++++[m
+ ruta7_admin/.metadata                                                            |  30 [32m+++[m
+ ruta7_admin/README.md                                                            |  17 [32m++[m
+ ruta7_admin/analysis_options.yaml                                                |  33 [32m+++[m
+ ruta7_admin/assets/images/ruta7_logo.jpeg                                        | Bin [31m0[m -> [32m70315[m bytes
+ ruta7_admin/lib/core/theme/app_colors.dart                                       |  18 [32m++[m
+ ruta7_admin/lib/core/theme/app_theme.dart                                        |  66 [32m+++++[m
+ ruta7_admin/lib/features/admin/data/repositories/local_admin_repository.dart     | 119 [32m++++++++[m
+ ruta7_admin/lib/features/admin/domain/entities/admin_entities.dart               | 226 [32m++++++++++++++++[m
+ ruta7_admin/lib/features/admin/domain/repositories/admin_repository.dart         |  14 [32m+[m
+ ruta7_admin/lib/features/admin/presentation/pages/admin_clients_page.dart        | 557 [32m++++++++++++++++++++++++++++++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/pages/admin_dashboard_page.dart      | 804 [32m+++++++++++++++++++++++++++++++++++++++++++++++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/pages/admin_drivers_page.dart        | 687 [32m+++++++++++++++++++++++++++++++++++++++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/pages/admin_home_page.dart           | 161 [32m+++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/pages/admin_requests_page.dart       | 579 [32m+++++++++++++++++++++++++++++++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/providers/admin_controller.dart      | 199 [32m++++++++++++++[m
+ ruta7_admin/lib/features/admin/presentation/widgets/admin_status_chip.dart       |  55 [32m++++[m
+ ruta7_admin/lib/features/admin/presentation/widgets/admin_ui.dart                | 132 [32m+++++++++[m
+ ruta7_admin/lib/features/auth/data/repositories/local_admin_auth_repository.dart | 108 [32m++++++++[m
+ ruta7_admin/lib/features/auth/domain/entities/admin_account.dart                 |  25 [32m++[m
+ ruta7_admin/lib/features/auth/domain/repositories/admin_auth_repository.dart     |  16 [32m++[m
+ ruta7_admin/lib/features/auth/presentation/pages/admin_auth_gate.dart            |  59 [32m++++[m
+ ruta7_admin/lib/features/auth/presentation/pages/admin_login_page.dart           | 357 [32m++++++++++++++++++++++++[m
+ ruta7_admin/lib/features/auth/presentation/providers/admin_auth_controller.dart  |  77 [32m++++++[m
+ ruta7_admin/lib/main.dart                                                        |  22 [32m++[m
+ ruta7_admin/pubspec.lock                                                         | 458 [32m+++++++++++++++++++++++++++++++[m
+ ruta7_admin/pubspec.yaml                                                         |  91 [32m+++++++[m
+ ruta7_admin/test/widget_test.dart                                                | 207 [32m++++++++++++++[m
+ ruta7_admin/web/favicon.png                                                      | Bin [31m0[m -> [32m917[m bytes
+ ruta7_admin/web/icons/Icon-192.png                                               | Bin [31m0[m -> [32m5292[m bytes
+ ruta7_admin/web/icons/Icon-512.png                                               | Bin [31m0[m -> [32m8252[m bytes
+ ruta7_admin/web/icons/Icon-maskable-192.png                                      | Bin [31m0[m -> [32m5594[m bytes
+ ruta7_admin/web/icons/Icon-maskable-512.png                                      | Bin [31m0[m -> [32m20998[m bytes
+ ruta7_admin/web/index.html                                                       |  58 [32m++++[m
+ ruta7_admin/web/manifest.json                                                    |  35 [32m+++[m
+ 35 files changed, 5258 insertions(+)
