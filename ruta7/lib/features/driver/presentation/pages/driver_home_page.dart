@@ -1,26 +1,64 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../features/auth/domain/entities/app_user.dart';
 
-class DriverHomePage extends StatefulWidget {
+class DriverHomePage extends ConsumerStatefulWidget {
   const DriverHomePage({super.key});
 
   @override
-  State<DriverHomePage> createState() => _DriverHomePageState();
+  ConsumerState<DriverHomePage> createState() => _DriverHomePageState();
 }
 
-class _DriverHomePageState extends State<DriverHomePage> {
+class _DriverHomePageState extends ConsumerState<DriverHomePage> {
   bool isAvailable = false;
   bool accepted = false;
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
+    final isApproved =
+        auth.user?.driverApprovalStatus == DriverApprovalStatus.approved;
+    if (!isApproved) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Cuenta de conductor')),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.hourglass_top, color: AppColors.green, size: 52),
+                SizedBox(height: 16),
+                Text(
+                  'Cuenta pendiente de aprobación',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'No podrás activar tu disponibilidad ni recibir solicitudes hasta que administración apruebe tu cuenta.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: const Text('Panel del conductor', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
+            onPressed: () async {
+              await ref.read(authControllerProvider.notifier).signOut();
+              if (context.mounted) context.go('/login');
+            },
             icon: const Icon(Icons.logout),
             tooltip: 'Salir de la demostración',
           ),
@@ -55,7 +93,7 @@ class _DriverHomePageState extends State<DriverHomePage> {
                     ),
                     Switch.adaptive(
                       value: isAvailable,
-                      activeColor: AppColors.yellow,
+                      activeThumbColor: AppColors.yellow,
                       onChanged: (value) {
                         setState(() {
                           isAvailable = value;

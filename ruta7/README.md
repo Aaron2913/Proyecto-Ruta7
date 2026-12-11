@@ -109,3 +109,18 @@ lib/
 - La clave `service_role` de Supabase nunca debe incluirse en Flutter.
 - La aplicación móvil utilizará la clave pública de Supabase y políticas RLS correctamente configuradas.
 - La ubicación de los conductores solo debe estar disponible para el cliente que tenga una solicitud asignada, según las reglas del backend.
+
+## Pruebas
+
+```powershell
+flutter analyze
+flutter test
+```
+
+## Estado actual
+
+- Demostración navegable con Mock aislado.
+- Sin credenciales reales de Supabase, Google Maps, geolocalización real ni FCM.
+- Contratos preparados para integrar esos servicios sin mezclar infraestructura en Domain.
+
+Consulta la documentación de `docs/` para arquitectura, navegación, diseño, base de datos, Supabase y panel administrativo.

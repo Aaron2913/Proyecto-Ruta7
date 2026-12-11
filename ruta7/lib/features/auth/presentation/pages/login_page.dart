@@ -1,11 +1,48 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../domain/entities/app_user.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  ConsumerState<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends ConsumerState<LoginPage> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _enterAs(UserRole role) {
+    final user = role == UserRole.driver
+        ? const AppUser(
+            id: 'demo-driver',
+            fullName: 'Conductor demo',
+            email: 'conductor@macara.app',
+            role: UserRole.driver,
+            driverApprovalStatus: DriverApprovalStatus.approved,
+          )
+        : const AppUser(
+            id: 'demo-client',
+            fullName: 'Cliente demo',
+            email: 'cliente@macara.app',
+            role: UserRole.customer,
+          );
+    ref.read(authControllerProvider.notifier).setDemoUser(user);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,34 +85,36 @@ class LoginPage extends StatelessWidget {
                     style: TextStyle(color: AppColors.muted, height: 1.5),
                   ),
                   const SizedBox(height: 28),
-                  const Text('Correo electrónico', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  const TextField(
+                  CustomTextField(
+                    controller: _emailController,
+                    label: 'Correo electrónico',
                     keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      hintText: 'nombre@correo.com',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
+                    hintText: 'nombre@correo.com',
+                    prefixIcon: const Icon(Icons.email_outlined),
                   ),
                   const SizedBox(height: 18),
-                  const Text('Contraseña', style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  const TextField(
+                  CustomTextField(
+                    controller: _passwordController,
+                    label: 'Contraseña',
                     obscureText: true,
-                    decoration: InputDecoration(
-                      hintText: 'Ingresa tu contraseña',
-                      prefixIcon: Icon(Icons.lock_outline),
-                      suffixIcon: Icon(Icons.visibility_outlined),
-                    ),
+                    hintText: 'Ingresa tu contraseña',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: const Icon(Icons.visibility_outlined),
                   ),
                   const SizedBox(height: 24),
                   PrimaryButton(
                     label: 'Ingresar como cliente (demo)',
-                    onPressed: () => context.go('/client/home'),
+                    onPressed: () {
+                      _enterAs(UserRole.customer);
+                      context.go('/client/home');
+                    },
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => context.go('/driver/home'),
+                    onPressed: () {
+                      _enterAs(UserRole.driver);
+                      context.go('/driver/home');
+                    },
                     icon: const Icon(Icons.directions_car_outlined),
                     label: const Text('Vista de conductor (demo)'),
                     style: OutlinedButton.styleFrom(

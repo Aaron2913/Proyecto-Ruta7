@@ -77,15 +77,15 @@ class TrackingPage extends StatelessWidget {
                       style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 16),
-                    Row(
+                    const Row(
                       children: [
                         CircleAvatar(
                           radius: 25,
                           backgroundColor: AppColors.greenLight,
-                          child: const Icon(Icons.person, color: AppColors.green, size: 29),
+                          child: Icon(Icons.person, color: AppColors.green, size: 29),
                         ),
-                        const SizedBox(width: 12),
-                        const Expanded(
+                        SizedBox(width: 12),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -95,7 +95,7 @@ class TrackingPage extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const Icon(Icons.verified_user_outlined, color: AppColors.green),
+                        Icon(Icons.verified_user_outlined, color: AppColors.green),
                       ],
                     ),
                     const SizedBox(height: 16),
