@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_config.dart';
 import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/custom_text_field.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../../domain/entities/app_user.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -17,35 +16,26 @@ class LoginPage extends ConsumerStatefulWidget {
 
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
 
   @override
   void dispose() {
     _emailController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
-  void _enterAs(UserRole role) {
-    final user = role == UserRole.driver
-        ? const AppUser(
-            id: 'demo-driver',
-            fullName: 'Conductor demo',
-            email: 'conductor@macara.app',
-            role: UserRole.driver,
-            driverApprovalStatus: DriverApprovalStatus.approved,
-          )
-        : const AppUser(
-            id: 'demo-client',
-            fullName: 'Cliente demo',
-            email: 'cliente@macara.app',
-            role: UserRole.customer,
-          );
-    ref.read(authControllerProvider.notifier).setDemoUser(user);
+  Future<void> _submit() async {
+    await ref
+        .read(authControllerProvider.notifier)
+        .sendLoginCode(_emailController.text);
+    if (!mounted) return;
+    if (ref.read(authControllerProvider).pendingFlow != null) {
+      context.push('/auth/email-otp');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -57,17 +47,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        color: AppColors.greenLight,
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                      child: const Icon(
-                        Icons.local_taxi_rounded,
-                        color: AppColors.green,
-                        size: 44,
+                    child: SizedBox(
+                      width: 150,
+                      height: 110,
+                      child: Image.asset(
+                        'assets/images/logo_ruta7_macara.png',
+                        fit: BoxFit.contain,
                       ),
                     ),
                   ),
@@ -76,57 +61,60 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     'Bienvenido',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w800,
-                          color: AppColors.text,
                         ),
                   ),
                   const SizedBox(height: 7),
                   const Text(
-                    'Ingresa para solicitar o brindar un servicio de transporte en Macará.',
+                    'Ingresa con tu correo. Te enviaremos un código de acceso.',
                     style: TextStyle(color: AppColors.muted, height: 1.5),
                   ),
-                  const SizedBox(height: 28),
-                  CustomTextField(
+                  const SizedBox(height: 26),
+                  if (auth.isLoading) ...[
+                    const LinearProgressIndicator(),
+                    const SizedBox(height: 16),
+                  ],
+                  TextField(
                     controller: _emailController,
-                    label: 'Correo electrónico',
                     keyboardType: TextInputType.emailAddress,
-                    hintText: 'nombre@correo.com',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                  ),
-                  const SizedBox(height: 18),
-                  CustomTextField(
-                    controller: _passwordController,
-                    label: 'Contraseña',
-                    obscureText: true,
-                    hintText: 'Ingresa tu contraseña',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: const Icon(Icons.visibility_outlined),
-                  ),
-                  const SizedBox(height: 24),
-                  PrimaryButton(
-                    label: 'Ingresar como cliente (demo)',
-                    onPressed: () {
-                      _enterAs(UserRole.customer);
-                      context.go('/client/home');
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      _enterAs(UserRole.driver);
-                      context.go('/driver/home');
-                    },
-                    icon: const Icon(Icons.directions_car_outlined),
-                    label: const Text('Vista de conductor (demo)'),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
-                      foregroundColor: AppColors.green,
-                      side: const BorderSide(color: AppColors.green),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
+                    autocorrect: false,
+                    decoration: const InputDecoration(
+                      labelText: 'Correo electrónico',
+                      hintText: 'nombre@correo.com',
+                      prefixIcon: Icon(Icons.email_outlined),
                     ),
                   ),
+                  if (!AppConfig.usesSupabase) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Autenticación pendiente de configuración. Define SUPABASE_URL y SUPABASE_PUBLISHABLE_KEY.',
+                      ),
+                    ),
+                  ],
+                  if (auth.errorMessage != null) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      auth.errorMessage!,
+                      style:
+                          TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ],
                   const SizedBox(height: 22),
+                  PrimaryButton(
+                    label: auth.isLoading
+                        ? 'Enviando código...'
+                        : 'Enviar código de acceso',
+                    onPressed: !AppConfig.usesSupabase || auth.isLoading
+                        ? null
+                        : _submit,
+                  ),
+                  const SizedBox(height: 14),
                   Center(
                     child: TextButton(
                       onPressed: () => context.go('/register'),
@@ -136,7 +124,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const SizedBox(height: 12),
                   const Center(
                     child: Text(
-                      'Versión de demostración · Macará, Ecuador',
+                      'RUTA 7 MACARÁ · Macará, Ecuador',
                       style: TextStyle(color: AppColors.muted, fontSize: 11),
                     ),
                   ),

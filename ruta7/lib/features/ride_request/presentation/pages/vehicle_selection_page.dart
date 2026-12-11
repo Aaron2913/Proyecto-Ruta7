@@ -64,7 +64,7 @@ class _VehicleSelectionPageState extends State<VehicleSelectionPage> {
           const SizedBox(height: 12),
           const Center(
             child: Text(
-              'Esta demostración no envía una solicitud real.',
+              'Las solicitudes se habilitarán al integrar el backend.',
               style: TextStyle(color: AppColors.muted, fontSize: 11),
             ),
           ),

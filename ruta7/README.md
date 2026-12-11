@@ -1,4 +1,4 @@
-# Macará Movilidad
+# RUTA 7 MACARÁ
 
 Aplicación Flutter de transporte local para Macará. El mismo proyecto contempla dos experiencias según el rol de la cuenta:
 
@@ -6,7 +6,7 @@ Aplicación Flutter de transporte local para Macará. El mismo proyecto contempl
 - **Conductor:** activa su disponibilidad y atiende solicitudes.
 - **Administrador:** gestionará conductores, vehículos y solicitudes desde un panel web independiente.
 
-Este ZIP contiene la estructura inicial de Flutter, una demostración navegable de las pantallas principales y una base de Clean Architecture. **No es todavía una aplicación conectada a servicios reales:** el mapa es una maqueta visual, los conductores y las solicitudes son datos de demostración y todavía no se envían notificaciones reales.
+La aplicación cuenta con autenticación OTP por Supabase y GPS real cuando se configura el proyecto. El mapa requiere una clave de Google Maps. Solicitudes, asignación, seguimiento de conductores y notificaciones todavía necesitan integración backend.
 
 ## Requisitos
 
@@ -44,17 +44,15 @@ flutter run
 
 También puedes abrir la carpeta `macara-movilidad` desde Visual Studio Code y ejecutar `Flutter: Run Flutter App`.
 
-## Flujo de demostración
+## Flujo de autenticación
 
-1. Splash de Macará Movilidad.
-2. Login de demostración.
-3. Desde login puedes entrar como cliente o como conductor.
-4. El cliente ve una maqueta del mapa, escribe un destino opcional y elige taxi o camioneta.
-5. La pantalla de búsqueda permite simular que un conductor acepta.
-6. La pantalla de seguimiento muestra un conductor y un vehículo de ejemplo.
-7. El conductor puede activar su disponibilidad y aceptar una solicitud de demostración.
+1. Login o registro por correo electrónico.
+2. Verificación OTP de correo.
+3. En registro, verificación SMS del número mediante cambio de teléfono autenticado.
+4. Lectura del rol y estado desde `public.profiles`.
+5. Redirección a la experiencia correspondiente.
 
-Los botones de demostración no crean servicios reales ni contactan conductores.
+Sin credenciales Supabase, el login y registro permanecen deshabilitados y muestran el requisito de configuración.
 
 ## Estructura
 
@@ -94,14 +92,11 @@ lib/
 
 ## Próximos pasos
 
-1. Diseñar y validar las pantallas en Figma.
-2. Crear el proyecto Supabase y sus tablas.
-3. Implementar registro, inicio de sesión y roles.
-4. Incorporar aprobación administrativa de conductores.
-5. Integrar Google Maps y permisos de ubicación.
-6. Implementar solicitudes y asignación de conductores.
-7. Incorporar Supabase Realtime y Firebase Cloud Messaging.
-8. Crear el panel administrativo web.
+1. Configurar Supabase Auth, proveedor SMS, plantilla OTP, trigger y RLS.
+2. Configurar Google Maps y validar permisos GPS en dispositivo.
+3. Implementar solicitudes, asignación y tracking compartido en backend.
+4. Incorporar notificaciones push.
+5. Coordinar esquema de perfiles con el panel web independiente.
 
 ## Seguridad
 
@@ -119,8 +114,21 @@ flutter test
 
 ## Estado actual
 
-- Demostración navegable con Mock aislado.
-- Sin credenciales reales de Supabase, Google Maps, geolocalización real ni FCM.
-- Contratos preparados para integrar esos servicios sin mezclar infraestructura en Domain.
+- Autenticación OTP de Supabase (correo y cambio/verificación de teléfono) implementada; requiere configurar Supabase.
+- Sin mocks de autenticación ni accesos de demostración.
+- GPS real implementado; Google Maps requiere una clave local.
+- Las solicitudes/aceptaciones aún requieren backend y no deben considerarse operativas.
 
 Consulta la documentación de `docs/` para arquitectura, navegación, diseño, base de datos, Supabase y panel administrativo.
+
+## Variables de Supabase
+
+El archivo local `env.json` debe contener `SUPABASE_URL` y
+`SUPABASE_PUBLISHABLE_KEY`. Está excluido de Git por `.gitignore`.
+Para ejecutar en Chrome:
+
+```powershell
+flutter run -d chrome --dart-define-from-file=env.json
+```
+
+La app consulta `public.profiles`, que debe ser creada por el trigger de Auth. No ejecuta INSERT ni actualiza rol, verificación de teléfono o aprobación desde el cliente.

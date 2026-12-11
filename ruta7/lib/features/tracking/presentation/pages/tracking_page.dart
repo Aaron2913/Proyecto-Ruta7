@@ -111,7 +111,7 @@ class TrackingPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 18),
                     PrimaryButton(
-                      label: 'Finalizar demostración',
+                      label: 'Finalizar vista',
                       onPressed: () => context.go('/client/home'),
                     ),
                   ],

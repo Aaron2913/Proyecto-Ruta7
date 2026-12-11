@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/map_preview.dart';
+import '../../../location/presentation/widgets/real_location_map.dart';
 
-class ClientHomePage extends StatelessWidget {
+class ClientHomePage extends ConsumerWidget {
   const ClientHomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: Stack(
         children: [
-          const Positioned.fill(child: MapPreview()),
+          const Positioned.fill(
+            child: RealLocationMap(),
+          ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
@@ -31,43 +34,17 @@ class ClientHomePage extends StatelessWidget {
                       children: [
                         Icon(Icons.local_taxi_rounded, color: AppColors.green),
                         SizedBox(width: 8),
-                        Text('Macará Movilidad', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text('RUTA 7 MACARÁ', style: TextStyle(fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
                   const Spacer(),
                   _MapIconButton(
                     icon: Icons.person_outline,
-                    onTap: () {},
+                    onTap: () => context.push('/settings'),
                   ),
                 ],
               ),
-            ),
-          ),
-          const Positioned(
-            top: 0,
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: Padding(
-                  padding: EdgeInsets.only(bottom: 130),
-                  child: Icon(Icons.location_on, color: AppColors.green, size: 48),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 18,
-            bottom: 310,
-            child: _MapIconButton(
-              icon: Icons.my_location,
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('En la versión real aquí se centrará tu ubicación GPS.')),
-                );
-              },
             ),
           ),
           Align(

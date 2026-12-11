@@ -1,6 +1,6 @@
 # Configuración de Supabase
 
-La aplicación usa actualmente implementaciones Mock aisladas. Para producción:
+La autenticación ya usa Supabase Auth OTP y perfiles de `public.profiles`; solicitudes y otras integraciones que aún no estén implementadas no deben tratarse como servicios reales. Para completar la configuración:
 
 1. Crear el proyecto y habilitar Supabase Auth.
 2. Configurar URL y clave pública mediante variables de ejecución seguras.

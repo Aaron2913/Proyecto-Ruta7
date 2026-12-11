@@ -70,7 +70,7 @@ class RequestSearchPage extends StatelessWidget {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: () => context.go('/client/home'),
-                      child: const Text('Cancelar demostración'),
+                      child: const Text('Cancelar búsqueda'),
                     ),
                   ],
                 ),

@@ -22,7 +22,7 @@ class _SplashPageState extends State<SplashPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.green,
+      backgroundColor: AppColors.greenDark,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -34,15 +34,15 @@ class _SplashPageState extends State<SplashPage> {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(34),
               ),
-              child: const Icon(
-                Icons.local_taxi_rounded,
-                color: AppColors.green,
-                size: 68,
+              padding: const EdgeInsets.all(8),
+              child: Image.asset(
+                'assets/images/logo_ruta7_macara.png',
+                fit: BoxFit.contain,
               ),
             ),
             const SizedBox(height: 25),
             const Text(
-              'MACARÁ MOVILIDAD',
+              'RUTA 7 MACARÁ',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 25,

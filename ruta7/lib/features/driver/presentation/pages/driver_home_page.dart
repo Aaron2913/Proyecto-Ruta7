@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../features/auth/domain/entities/app_user.dart';
+import '../providers/driver_availability_controller.dart';
 
 class DriverHomePage extends ConsumerStatefulWidget {
   const DriverHomePage({super.key});
@@ -14,12 +15,12 @@ class DriverHomePage extends ConsumerStatefulWidget {
 }
 
 class _DriverHomePageState extends ConsumerState<DriverHomePage> {
-  bool isAvailable = false;
-  bool accepted = false;
 
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
+    final isAvailable = ref.watch(driverAvailabilityProvider);
+    final accepted = ref.watch(demoRideAcceptedProvider);
     final isApproved =
         auth.user?.driverApprovalStatus == DriverApprovalStatus.approved;
     if (!isApproved) {
@@ -60,7 +61,7 @@ class _DriverHomePageState extends ConsumerState<DriverHomePage> {
               if (context.mounted) context.go('/login');
             },
             icon: const Icon(Icons.logout),
-            tooltip: 'Salir de la demostración',
+            tooltip: 'Cerrar sesión',
           ),
         ],
       ),
@@ -95,10 +96,14 @@ class _DriverHomePageState extends ConsumerState<DriverHomePage> {
                       value: isAvailable,
                       activeThumbColor: AppColors.yellow,
                       onChanged: (value) {
-                        setState(() {
-                          isAvailable = value;
-                          accepted = false;
-                        });
+                        if (!value) {
+                          ref
+                              .read(demoRideAcceptedProvider.notifier)
+                              .state = false;
+                        }
+                        ref
+                            .read(driverAvailabilityProvider.notifier)
+                            .setAvailable(value);
                       },
                     ),
                   ],
@@ -191,7 +196,10 @@ class _DriverHomePageState extends ConsumerState<DriverHomePage> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => setState(() => accepted = true),
+                      onPressed: () {
+                        ref.read(demoRideAcceptedProvider.notifier).state =
+                            true;
+                      },
                       child: const Text('Aceptar solicitud'),
                     ),
                   ),

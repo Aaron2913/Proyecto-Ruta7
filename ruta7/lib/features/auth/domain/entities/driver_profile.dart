@@ -11,5 +11,6 @@ class DriverProfile {
   final DriverApprovalStatus approvalStatus;
   final String? phone;
 
-  bool get canReceiveRequests => approvalStatus == DriverApprovalStatus.approved;
+  bool get canReceiveRequests =>
+      approvalStatus == DriverApprovalStatus.approved;
 }
