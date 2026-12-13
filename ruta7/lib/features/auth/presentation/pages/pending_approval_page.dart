@@ -20,6 +20,11 @@ class PendingApprovalPage extends ConsumerWidget {
         title: const Text('Estado de cuenta'),
         actions: [
           IconButton(
+            tooltip: 'Perfil y configuración',
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.person_outline),
+          ),
+          IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: () async {
               await ref.read(authControllerProvider.notifier).signOut();

@@ -6,16 +6,20 @@ class RequestRideUseCase {
 
   final RideRepository _repository;
 
-  Future<void> call(RideRequest request) {
+  Future<RideRequest> call(RideRequest request) {
     if (request.customerId.trim().isEmpty) {
       throw ArgumentError('La solicitud debe tener un cliente.');
     }
 
-    if (request.pickupLatitude < -90 || request.pickupLatitude > 90) {
+    if (!request.pickupLatitude.isFinite ||
+        request.pickupLatitude < -90 ||
+        request.pickupLatitude > 90) {
       throw ArgumentError('La latitud no es válida.');
     }
 
-    if (request.pickupLongitude < -180 || request.pickupLongitude > 180) {
+    if (!request.pickupLongitude.isFinite ||
+        request.pickupLongitude < -180 ||
+        request.pickupLongitude > 180) {
       throw ArgumentError('La longitud no es válida.');
     }
 

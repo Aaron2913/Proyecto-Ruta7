@@ -1,12 +1,16 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart' as fm;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:latlong2/latlong.dart' as osm;
 
 import '../../../../core/config/google_maps_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/theme_mode_notifier.dart';
+import '../../../../core/widgets/open_street_map.dart';
 import '../../domain/entities/location_entity.dart';
 import '../providers/location_provider.dart';
 
@@ -24,6 +28,7 @@ class RealLocationMap extends ConsumerStatefulWidget {
 
 class _RealLocationMapState extends ConsumerState<RealLocationMap> {
   GoogleMapController? _controller;
+  final fm.MapController _osmController = fm.MapController();
   LatLng? _pickup;
   LatLng? _cameraTarget;
   bool _mapCreated = false;
@@ -31,7 +36,7 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
   @override
   void initState() {
     super.initState();
-    if (GoogleMapsConfig.isConfigured) {
+    if (kIsWeb || GoogleMapsConfig.isConfigured) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         ref.read(locationProvider.notifier).getCurrentLocation();
       });
@@ -47,7 +52,15 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
   Future<void> _centerLocation() async {
     await ref.read(locationProvider.notifier).getCurrentLocation();
     final location = ref.read(locationProvider).location;
-    if (location == null || _controller == null) return;
+    if (location == null) return;
+    if (kIsWeb) {
+      _osmController.move(
+        osm.LatLng(location.latitude, location.longitude),
+        16,
+      );
+      return;
+    }
+    if (_controller == null) return;
     await _controller!.animateCamera(
       CameraUpdate.newLatLngZoom(
         LatLng(location.latitude, location.longitude),
@@ -67,12 +80,12 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
 
   @override
   Widget build(BuildContext context) {
-    if (!GoogleMapsConfig.isConfigured) {
+    final locationState = ref.watch(locationProvider);
+    final location = locationState.location;
+    if (!kIsWeb && !GoogleMapsConfig.isConfigured) {
       return const _MapConfigurationPending();
     }
 
-    final locationState = ref.watch(locationProvider);
-    final location = locationState.location;
     final themeMode = ref.watch(themeModeNotifierProvider);
     final isDark = themeMode == ThemeMode.dark ||
         (themeMode == ThemeMode.system &&
@@ -81,11 +94,18 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
     if (location != null && _mapCreated) {
       final target = LatLng(location.latitude, location.longitude);
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_controller != null && _pickup == null) {
+        if (_pickup == null) {
           _setPickup(target);
-          _controller!.animateCamera(
-            CameraUpdate.newLatLngZoom(target, 16),
-          );
+          if (kIsWeb) {
+            _osmController.move(
+              osm.LatLng(location.latitude, location.longitude),
+              16,
+            );
+          } else {
+            _controller?.animateCamera(
+              CameraUpdate.newLatLngZoom(target, 16),
+            );
+          }
         }
       });
     }
@@ -126,42 +146,65 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
     return Stack(
       children: [
         Positioned.fill(
-          child: GoogleMap(
-            initialCameraPosition: initial,
-            style: isDark ? _darkMapStyle : null,
-            markers: markers,
-            myLocationEnabled: false,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: true,
-            compassEnabled: true,
-            onMapCreated: (controller) {
-              _controller = controller;
-              _mapCreated = true;
-            },
-            onCameraMove: (position) =>
-                _cameraTarget = position.target,
-            onCameraIdle: () {
-              if (_cameraTarget != null) {
-                _setPickup(_cameraTarget!);
-              }
-            },
-          ),
+          child: kIsWeb
+              ? OpenStreetMap(
+                  controller: _osmController,
+                  initialCenter: location == null
+                      ? const osm.LatLng(-4.381, -79.944)
+                      : osm.LatLng(location.latitude, location.longitude),
+                  initialZoom: location == null ? 14 : 16,
+                  markers: _osmMarkers(location),
+                  showCenterMarker: true,
+                  attributionTop: 72,
+                  onMapReady: () {
+                    _mapCreated = true;
+                    if (location != null && _pickup == null) {
+                      final target =
+                          osm.LatLng(location.latitude, location.longitude);
+                      _setPickup(LatLng(target.latitude, target.longitude));
+                      _osmController.move(target, 16);
+                    }
+                  },
+                  onMoveEnd: (target) => _setPickup(
+                    LatLng(target.latitude, target.longitude),
+                  ),
+                )
+              : GoogleMap(
+                  initialCameraPosition: initial,
+                  style: isDark ? _darkMapStyle : null,
+                  markers: markers,
+                  myLocationEnabled: false,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: true,
+                  compassEnabled: true,
+                  onMapCreated: (controller) {
+                    _controller = controller;
+                    _mapCreated = true;
+                  },
+                  onCameraMove: (position) => _cameraTarget = position.target,
+                  onCameraIdle: () {
+                    if (_cameraTarget != null) {
+                      _setPickup(_cameraTarget!);
+                    }
+                  },
+                ),
         ),
-        const Positioned(
-          top: 0,
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: IgnorePointer(
-            child: Center(
-              child: Icon(
-                Icons.location_on,
-                color: AppColors.red,
-                size: 48,
+        if (!kIsWeb)
+          const Positioned(
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Icon(
+                  Icons.location_on,
+                  color: AppColors.red,
+                  size: 48,
+                ),
               ),
             ),
           ),
-        ),
         Positioned(
           right: 18,
           bottom: 310,
@@ -186,8 +229,7 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
               message: locationState.errorMessage!,
               state: locationState,
               onSettings: () async {
-                final notifier =
-                    ref.read(locationProvider.notifier);
+                final notifier = ref.read(locationProvider.notifier);
                 if (!locationState.isServiceEnabled) {
                   await notifier.openLocationSettings();
                 } else {
@@ -198,6 +240,22 @@ class _RealLocationMapState extends ConsumerState<RealLocationMap> {
           ),
       ],
     );
+  }
+
+  List<fm.Marker> _osmMarkers(LocationEntity? location) {
+    if (location == null) return const [];
+    return [
+      fm.Marker(
+        point: osm.LatLng(location.latitude, location.longitude),
+        width: 36,
+        height: 36,
+        child: const Icon(
+          Icons.my_location,
+          color: AppColors.green,
+          size: 26,
+        ),
+      ),
+    ];
   }
 
   static const _darkMapStyle = '''
@@ -257,8 +315,8 @@ class _LocationErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final permission = state.permission;
-    final showSettings = permission?.name.contains('denied') == true ||
-        !state.isServiceEnabled;
+    final showSettings =
+        permission?.name.contains('denied') == true || !state.isServiceEnabled;
     return Material(
       color: Theme.of(context).colorScheme.errorContainer,
       borderRadius: BorderRadius.circular(14),

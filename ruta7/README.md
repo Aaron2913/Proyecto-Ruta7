@@ -6,7 +6,7 @@ Aplicación Flutter de transporte local para Macará. El mismo proyecto contempl
 - **Conductor:** activa su disponibilidad y atiende solicitudes.
 - **Administrador:** gestionará conductores, vehículos y solicitudes desde un panel web independiente.
 
-La aplicación cuenta con autenticación OTP por Supabase y GPS real cuando se configura el proyecto. El mapa requiere una clave de Google Maps. Solicitudes, asignación, seguimiento de conductores y notificaciones todavía necesitan integración backend.
+La aplicación cuenta con autenticación OTP, solicitudes de transporte y ubicación GPS mediante Supabase cuando se configura el proyecto. En Chrome usa OpenStreetMap sin clave; Android e iOS usan Google Maps y requieren su configuración local. La migración de solicitudes debe aplicarse al proyecto Supabase antes de probar el servicio real.
 
 ## Requisitos
 
@@ -92,11 +92,11 @@ lib/
 
 ## Próximos pasos
 
-1. Configurar Supabase Auth, proveedor SMS, plantilla OTP, trigger y RLS.
-2. Configurar Google Maps y validar permisos GPS en dispositivo.
-3. Implementar solicitudes, asignación y tracking compartido en backend.
-4. Incorporar notificaciones push.
-5. Coordinar esquema de perfiles con el panel web independiente.
+1. Aplicar `supabase/migrations/0001_ride_flow.sql` según `docs/supabase_setup.md`.
+2. Probar OpenStreetMap en Chrome o configurar Google Maps y validar permisos GPS en dispositivo.
+3. Probar aceptación concurrente, RLS y tracking con una cuenta cliente y otra de conductor aprobado.
+4. Incorporar notificaciones push con FCM y una Edge Function; nunca guardar claves privadas en Flutter.
+5. Coordinar la aprobación de conductores y gestión de vehículos con el panel web independiente.
 
 ## Seguridad
 
@@ -116,8 +116,10 @@ flutter test
 
 - Autenticación OTP de Supabase (correo y cambio/verificación de teléfono) implementada; requiere configurar Supabase.
 - Sin mocks de autenticación ni accesos de demostración.
-- GPS real implementado; Google Maps requiere una clave local.
-- Las solicitudes/aceptaciones aún requieren backend y no deben considerarse operativas.
+- GPS real implementado; Chrome usa OpenStreetMap y Google Maps en Android/iOS requiere una clave local.
+- El flujo de solicitudes, aceptación atómica, estados y ubicación en vivo usa Supabase y requiere aplicar la migración.
+- Sin configuración Supabase, el datasource de solicitudes informa claramente que el backend no está disponible; no utiliza mocks.
+- Las notificaciones internas usan la tabla Realtime; push queda pendiente.
 
 Consulta la documentación de `docs/` para arquitectura, navegación, diseño, base de datos, Supabase y panel administrativo.
 

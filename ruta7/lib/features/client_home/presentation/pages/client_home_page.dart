@@ -2,14 +2,54 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../location/presentation/providers/location_provider.dart';
 import '../../../location/presentation/widgets/real_location_map.dart';
+import '../../../ride_request/domain/entities/ride_request.dart';
+import '../../../ride_request/presentation/providers/client_ride_controller.dart';
 
-class ClientHomePage extends ConsumerWidget {
+class ClientHomePage extends ConsumerStatefulWidget {
   const ClientHomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ClientHomePage> createState() => _ClientHomePageState();
+}
+
+class _ClientHomePageState extends ConsumerState<ClientHomePage> {
+  final _destinationController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final locationNotifier = ref.read(locationProvider.notifier);
+      await locationNotifier.getCurrentLocation();
+      final userId = ref.read(authControllerProvider).user?.id;
+      if (userId == null || !mounted) return;
+      final ride = await ref
+          .read(clientRideControllerProvider.notifier)
+          .restoreActiveRequest(userId);
+      if (ride != null && mounted) {
+        context.go(
+          ride.status == RideStatus.searching
+              ? '/ride/searching/${ride.id}'
+              : '/ride/tracking/${ride.id}',
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _destinationController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final location = ref.watch(locationProvider);
+    final rideState = ref.watch(clientRideControllerProvider);
     return Scaffold(
       body: Stack(
         children: [
@@ -22,19 +62,24 @@ class ClientHomePage extends ConsumerWidget {
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 11),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(15),
                       boxShadow: const [
-                        BoxShadow(color: Color(0x18000000), blurRadius: 12, offset: Offset(0, 4)),
+                        BoxShadow(
+                            color: Color(0x18000000),
+                            blurRadius: 12,
+                            offset: Offset(0, 4)),
                       ],
                     ),
                     child: const Row(
                       children: [
                         Icon(Icons.local_taxi_rounded, color: AppColors.green),
                         SizedBox(width: 8),
-                        Text('RUTA 7 MACARÁ', style: TextStyle(fontWeight: FontWeight.w800)),
+                        Text('RUTA 7 MACARÁ',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
                       ],
                     ),
                   ),
@@ -56,7 +101,10 @@ class ClientHomePage extends ConsumerWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 boxShadow: [
-                  BoxShadow(color: Color(0x18000000), blurRadius: 20, offset: Offset(0, -5)),
+                  BoxShadow(
+                      color: Color(0x18000000),
+                      blurRadius: 20,
+                      offset: Offset(0, -5)),
                 ],
               ),
               child: SafeArea(
@@ -67,7 +115,10 @@ class ClientHomePage extends ConsumerWidget {
                   children: [
                     const Text(
                       '¿A dónde quieres ir?',
-                      style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: AppColors.text),
+                      style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.text),
                     ),
                     const SizedBox(height: 6),
                     const Text(
@@ -82,36 +133,99 @@ class ClientHomePage extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.border),
                       ),
-                      child: const TextField(
-                        decoration: InputDecoration(
+                      child: TextField(
+                        controller: _destinationController,
+                        decoration: const InputDecoration(
                           border: InputBorder.none,
                           hintText: 'Escribe tu destino (opcional)',
-                          prefixIcon: Icon(Icons.search, color: AppColors.green),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: AppColors.green,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 15),
                     Row(
                       children: [
-                        const Icon(Icons.my_location, color: AppColors.green, size: 18),
+                        const Icon(Icons.my_location,
+                            color: AppColors.green, size: 18),
                         const SizedBox(width: 8),
                         const Expanded(
                           child: Text(
                             'Punto de recogida actual',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                            style: TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                         ),
-                        TextButton(
-                          onPressed: () {},
-                          child: const Text('Cambiar'),
-                        ),
+                        if (location.isLoading)
+                          const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
                       ],
                     ),
+                    if (location.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                location.errorMessage!,
+                                style: const TextStyle(
+                                  color: AppColors.red,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () async {
+                                if (!location.isServiceEnabled) {
+                                  await ref
+                                      .read(locationProvider.notifier)
+                                      .openLocationSettings();
+                                } else {
+                                  await ref
+                                      .read(locationProvider.notifier)
+                                      .openAppSettings();
+                                }
+                              },
+                              child: const Text('Abrir ajustes'),
+                            ),
+                            TextButton(
+                              onPressed: location.isLoading
+                                  ? null
+                                  : () => ref
+                                      .read(locationProvider.notifier)
+                                      .getCurrentLocation(),
+                              child: const Text('Reintentar'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (rideState.errorMessage != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          rideState.errorMessage!,
+                          style: const TextStyle(
+                            color: AppColors.red,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 8),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: () => context.push('/ride/select'),
+                        onPressed: !location.hasUsableLocation
+                            ? null
+                            : () => context.push(
+                                  '/ride/select',
+                                  extra: _destinationController.text.trim(),
+                                ),
                         icon: const Icon(Icons.local_taxi_rounded),
                         label: const Text('Solicitar transporte'),
                       ),

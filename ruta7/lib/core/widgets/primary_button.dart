@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'app_haptics.dart';
+import 'app_press_scale.dart';
+
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -14,12 +17,20 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: ElevatedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon ?? Icons.arrow_forward_rounded, size: 19),
-        label: Text(label),
+    return AppPressScale(
+      enabled: onPressed != null,
+      child: SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          onPressed: onPressed == null
+              ? null
+              : () {
+                  AppHaptics.lightImpact();
+                  onPressed!();
+                },
+          icon: Icon(icon ?? Icons.arrow_forward_rounded, size: 19),
+          label: Text(label),
+        ),
       ),
     );
   }

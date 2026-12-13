@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/widgets/app_page_transition.dart';
 import '../../app/app_providers.dart';
 import '../../features/auth/domain/entities/app_user.dart';
 import '../../features/auth/presentation/providers/auth_controller.dart';
@@ -50,8 +51,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (flow?.step == AuthOtpStep.email && location == '/auth/email-otp') {
         return null;
       }
-      if (!user.phoneVerified) {
-        return location == '/auth/phone-otp' ? null : '/auth/phone-otp';
+      if (flow?.step == AuthOtpStep.phone && location == '/auth/phone-otp') {
+        return null;
       }
       if (location == '/splash' ||
           location == '/login' ||
@@ -66,7 +67,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
       if (user.role == UserRole.driver &&
           user.driverApprovalStatus != DriverApprovalStatus.approved) {
-        return location == '/driver/approval' ? null : '/driver/approval';
+        return location == '/driver/approval' || location == '/settings'
+            ? null
+            : '/driver/approval';
       }
       if (user.role == UserRole.driver &&
           (location.startsWith('/client') || location.startsWith('/ride'))) {
@@ -81,55 +84,92 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (context, state) => const SplashPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const SplashPage()),
       ),
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const LoginPage()),
       ),
       GoRoute(
         path: '/register',
-        builder: (context, state) => const RegisterPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const RegisterPage()),
       ),
       GoRoute(
         path: '/auth/email-otp',
-        builder: (context, state) => const EmailOtpPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const EmailOtpPage()),
       ),
       GoRoute(
         path: '/auth/phone-otp',
-        builder: (context, state) => const PhoneOtpPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const PhoneOtpPage()),
       ),
       GoRoute(
         path: '/driver/approval',
-        builder: (context, state) => const PendingApprovalPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const PendingApprovalPage()),
       ),
       GoRoute(
         path: '/auth/unavailable',
-        builder: (context, state) => const UnsupportedAccountPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const UnsupportedAccountPage()),
       ),
       GoRoute(
         path: '/client/home',
-        builder: (context, state) => const ClientHomePage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const ClientHomePage()),
       ),
       GoRoute(
         path: '/ride/select',
-        builder: (context, state) => const VehicleSelectionPage(),
+        pageBuilder: (context, state) => AppPageTransition.build(
+          context,
+          state,
+          VehicleSelectionPage(
+            initialDestination:
+                state.extra is String ? state.extra as String : null,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/ride/searching/:rideId',
+        pageBuilder: (context, state) => AppPageTransition.build(
+          context,
+          state,
+          RequestSearchPage(
+            rideId: state.pathParameters['rideId']!,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/ride/tracking/:rideId',
+        pageBuilder: (context, state) => AppPageTransition.build(
+          context,
+          state,
+          TrackingPage(
+            rideId: state.pathParameters['rideId']!,
+          ),
+        ),
       ),
       GoRoute(
         path: '/ride/searching',
-        builder: (context, state) => const RequestSearchPage(),
+        redirect: (context, state) => '/client/home',
       ),
       GoRoute(
         path: '/ride/tracking',
-        builder: (context, state) => const TrackingPage(),
+        redirect: (context, state) => '/client/home',
       ),
       GoRoute(
         path: '/driver/home',
-        builder: (context, state) => const DriverHomePage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const DriverHomePage()),
       ),
       GoRoute(
         path: '/settings',
-        builder: (context, state) => const SettingsPage(),
+        pageBuilder: (context, state) =>
+            AppPageTransition.build(context, state, const SettingsPage()),
       ),
     ],
   );

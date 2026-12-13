@@ -1,35 +1,27 @@
 import 'package:flutter/material.dart';
 
-import 'app_colors.dart';
-
 abstract final class AppTextStyles {
-  static const headline = TextStyle(
-    color: AppColors.text,
-    fontSize: 24,
-    fontWeight: FontWeight.w900,
-  );
+  static TextStyle display(BuildContext context) =>
+      Theme.of(context).textTheme.displayLarge!;
 
-  static const title = TextStyle(
-    color: AppColors.text,
-    fontSize: 18,
-    fontWeight: FontWeight.w800,
-  );
+  static TextStyle headline(BuildContext context) =>
+      Theme.of(context).textTheme.headlineMedium!;
 
-  static const body = TextStyle(
-    color: AppColors.text,
-    fontSize: 14,
-    height: 1.4,
-  );
+  static TextStyle title(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge!;
 
-  static const muted = TextStyle(
-    color: AppColors.muted,
-    fontSize: 13,
-    height: 1.4,
-  );
+  static TextStyle subtitle(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium!;
 
-  static const button = TextStyle(
-    color: AppColors.white,
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-  );
+  static TextStyle body(BuildContext context) =>
+      Theme.of(context).textTheme.bodyMedium!;
+
+  static TextStyle label(BuildContext context) =>
+      Theme.of(context).textTheme.labelLarge!;
+
+  static TextStyle caption(BuildContext context) =>
+      Theme.of(context).textTheme.bodySmall!;
+
+  static TextStyle overline(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall!;
 }

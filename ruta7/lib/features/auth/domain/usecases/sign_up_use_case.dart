@@ -11,12 +11,8 @@ class SignUpUseCase {
     required String firstName,
     required String lastName,
     required String email,
-    required String phone,
     required UserRole role,
   }) {
-    if (!_isValidE164(phone)) {
-      throw ArgumentError('Ingresa un número de celular válido.');
-    }
     return SendEmailOtpUseCase(_repository).call(
       email: email,
       firstName: firstName,
@@ -24,7 +20,4 @@ class SignUpUseCase {
       role: role,
     );
   }
-
-  bool _isValidE164(String phone) =>
-      RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(phone);
 }

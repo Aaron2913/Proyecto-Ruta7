@@ -1,7 +1,6 @@
 enum VehicleType { taxi, pickup }
 
 enum RideStatus {
-  requested,
   searching,
   accepted,
   onTheWay,
@@ -19,8 +18,12 @@ class RideRequest {
     required this.pickupLongitude,
     this.destination,
     this.driverId,
-    this.status = RideStatus.requested,
+    this.status = RideStatus.searching,
     required this.createdAt,
+    this.driverName,
+    this.driverPhone,
+    this.vehiclePlate,
+    this.customerName,
   });
 
   final String id;
@@ -32,4 +35,8 @@ class RideRequest {
   final String? destination;
   final RideStatus status;
   final DateTime createdAt;
+  final String? driverName;
+  final String? driverPhone;
+  final String? vehiclePlate;
+  final String? customerName;
 }

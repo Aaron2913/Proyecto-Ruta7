@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/router/app_router.dart';
 import '../core/theme/app_theme.dart';
 import '../core/theme/theme_mode_notifier.dart';
+import '../core/widgets/app_scaffold_messenger.dart';
+import '../features/notifications/presentation/widgets/notification_realtime_listener.dart';
 import 'app_config.dart';
 
 class MacaraMovilidadApp extends ConsumerWidget {
@@ -18,6 +20,10 @@ class MacaraMovilidadApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
+      scaffoldMessengerKey: appScaffoldMessengerKey,
+      builder: (context, child) => NotificationRealtimeListener(
+        child: child ?? const SizedBox.shrink(),
+      ),
       routerConfig: ref.watch(appRouterProvider),
     );
   }

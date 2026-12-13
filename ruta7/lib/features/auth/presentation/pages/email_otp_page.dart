@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/app_providers.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../providers/auth_controller.dart';
+import '../../domain/entities/app_user.dart';
 import '../widgets/otp_code_field.dart';
 
 class EmailOtpPage extends ConsumerStatefulWidget {
@@ -45,12 +45,16 @@ class _EmailOtpPageState extends ConsumerState<EmailOtpPage> {
     await ref.read(authControllerProvider.notifier).verifyEmailCode(_code.text);
     if (!mounted) return;
     final auth = ref.read(authControllerProvider);
-    if (auth.pendingFlow?.step == AuthOtpStep.phone) {
-      context.go('/auth/phone-otp');
-    } else if (auth.user?.phoneVerified == true) {
-      context.go(
-        auth.user!.role.name == 'driver' ? '/driver/approval' : '/client/home',
-      );
+    final user = auth.user;
+    if (user != null && auth.pendingFlow == null) {
+      if (user.role == UserRole.driver &&
+          user.driverApprovalStatus != DriverApprovalStatus.approved) {
+        context.go('/driver/approval');
+      } else {
+        context.go(
+          user.role == UserRole.driver ? '/driver/home' : '/client/home',
+        );
+      }
     }
   }
 
@@ -107,6 +111,7 @@ class _EmailOtpPageState extends ConsumerState<EmailOtpPage> {
             OtpCodeField(
               controller: _code,
               onChanged: (_) => setState(() {}),
+              hasError: auth.errorMessage != null,
             ),
             if (auth.errorMessage != null) ...[
               const SizedBox(height: 16),

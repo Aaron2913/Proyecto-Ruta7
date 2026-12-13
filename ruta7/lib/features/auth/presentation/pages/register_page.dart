@@ -20,23 +20,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _firstName = TextEditingController();
   final _lastName = TextEditingController();
   final _email = TextEditingController();
-  final _phone = TextEditingController();
-  String _countryCode = '+593';
   UserRole? _role;
-
-  static const _countryCodes = <String, String>{
-    'Ecuador (+593)': '+593',
-    'Colombia (+57)': '+57',
-    'Perú (+51)': '+51',
-    'Estados Unidos (+1)': '+1',
-  };
 
   @override
   void dispose() {
     _firstName.dispose();
     _lastName.dispose();
     _email.dispose();
-    _phone.dispose();
     super.dispose();
   }
 
@@ -55,15 +45,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return null;
   }
 
-  String? _validatePhone(String? value) {
-    final digits = (value ?? '').replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return 'Ingresa tu número celular.';
-    if (digits.length < 7 || digits.length > 12) {
-      return 'Verifica el número celular.';
-    }
-    return null;
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (_role == null) {
@@ -73,16 +54,10 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       return;
     }
 
-    var localNumber = _phone.text.replaceAll(RegExp(r'\D'), '');
-    if (_countryCode == '+593' && localNumber.startsWith('0')) {
-      localNumber = localNumber.substring(1);
-    }
-    final phone = '$_countryCode$localNumber';
     await ref.read(authControllerProvider.notifier).register(
           firstName: _firstName.text,
           lastName: _lastName.text,
           email: _email.text,
-          phone: phone,
           role: _role!,
         );
     if (!mounted) return;
@@ -111,7 +86,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Verifica tu correo y celular para crear tu cuenta.',
+                'Verifica tu correo para crear tu cuenta.',
                 style: TextStyle(color: AppColors.muted, height: 1.4),
               ),
               if (!AppConfig.usesSupabase) ...[
@@ -151,56 +126,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
                 ),
               ),
               const SizedBox(height: 15),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<String>(
-                      initialValue: _countryCode,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'País',
-                        contentPadding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-                      ),
-                      items: _countryCodes.entries
-                          .map(
-                            (entry) => DropdownMenuItem(
-                              value: entry.value,
-                              child: Text(
-                                '${entry.key} ${entry.value}',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) {
-                        if (value != null) {
-                          setState(() => _countryCode = value);
-                        }
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 5,
-                    child: TextFormField(
-                      controller: _phone,
-                      keyboardType: TextInputType.phone,
-                      validator: _validatePhone,
-                      decoration: const InputDecoration(
-                        labelText: 'Número de celular',
-                        hintText: '987654321',
-                        prefixIcon: Icon(Icons.phone_outlined),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
               DropdownButtonFormField<UserRole>(
                 initialValue: _role,
+                isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Tipo de cuenta',
                   prefixIcon: Icon(Icons.badge_outlined),

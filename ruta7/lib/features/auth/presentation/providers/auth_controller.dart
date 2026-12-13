@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
@@ -24,6 +23,7 @@ class PendingAuthFlow {
     this.phone,
     this.role,
     this.step = AuthOtpStep.email,
+    this.returnLocation,
   });
 
   final String email;
@@ -33,10 +33,12 @@ class PendingAuthFlow {
   final String? phone;
   final UserRole? role;
   final AuthOtpStep step;
+  final String? returnLocation;
 
   PendingAuthFlow copyWith({
     String? phone,
     AuthOtpStep? step,
+    String? returnLocation,
   }) {
     return PendingAuthFlow(
       email: email,
@@ -46,6 +48,7 @@ class PendingAuthFlow {
       phone: phone ?? this.phone,
       role: role,
       step: step ?? this.step,
+      returnLocation: returnLocation ?? this.returnLocation,
     );
   }
 }
@@ -118,7 +121,6 @@ class AuthController extends StateNotifier<AuthState> {
   final GetCurrentProfileUseCase _getCurrentProfile;
   final SignOutUseCase _signOut;
   StreamSubscription<AppUser?>? _subscription;
-  static const _pendingPhoneKey = 'pending_auth_phone';
 
   Future<void> _initialize() async {
     if (!_repository.isConfigured) {
@@ -151,21 +153,9 @@ class AuthController extends StateNotifier<AuthState> {
 
     try {
       final user = await _getCurrentProfile();
-      final preferences = await SharedPreferences.getInstance();
-      final savedPhone = preferences.getString(_pendingPhoneKey);
       state = state.copyWith(
         user: user,
         clearUser: user == null,
-        pendingFlow: user != null &&
-                !user.phoneVerified &&
-                (savedPhone?.isNotEmpty ?? false)
-            ? PendingAuthFlow(
-                email: user.email,
-                phone: savedPhone,
-                isSignUp: true,
-                step: AuthOtpStep.phone,
-              )
-            : null,
         isLoading: false,
         isInitialized: true,
       );
@@ -182,7 +172,6 @@ class AuthController extends StateNotifier<AuthState> {
     required String firstName,
     required String lastName,
     required String email,
-    required String phone,
     required UserRole role,
   }) async {
     state = state.copyWith(
@@ -195,18 +184,14 @@ class AuthController extends StateNotifier<AuthState> {
         firstName: firstName,
         lastName: lastName,
         email: email,
-        phone: phone,
         role: role,
       );
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.setString(_pendingPhoneKey, phone);
       state = state.copyWith(
         isLoading: false,
         pendingFlow: PendingAuthFlow(
           email: email.trim().toLowerCase(),
           firstName: firstName.trim(),
           lastName: lastName.trim(),
-          phone: phone,
           role: role,
           isSignUp: true,
         ),
@@ -237,7 +222,7 @@ class AuthController extends StateNotifier<AuthState> {
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: _messageFor(error),
+        errorMessage: _loginMessageFor(error),
       );
     }
   }
@@ -256,24 +241,11 @@ class AuthController extends StateNotifier<AuthState> {
         email: flow.email,
         token: token,
       );
-      if (flow.isSignUp) {
-        final phone = flow.phone;
-        if (phone == null) {
-          throw StateError('No se encontró el número celular del registro.');
-        }
-        state = state.copyWith(
-          user: user,
-          isLoading: false,
-          pendingFlow: flow.copyWith(step: AuthOtpStep.phone),
-        );
-        await _sendPhoneOtp(phone);
-      } else {
-        state = state.copyWith(
-          user: user,
-          isLoading: false,
-          clearPendingFlow: true,
-        );
-      }
+      state = state.copyWith(
+        user: user,
+        isLoading: false,
+        clearPendingFlow: true,
+      );
     } catch (error) {
       state = state.copyWith(
         isLoading: false,
@@ -300,6 +272,39 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
+  Future<void> beginPhoneVerification(
+    String phone, {
+    String? returnLocation,
+  }) async {
+    final user = state.user;
+    if (user == null) {
+      state = state.copyWith(
+        errorMessage: 'Inicia sesión antes de verificar tu celular.',
+      );
+      return;
+    }
+
+    state = state.copyWith(isLoading: true, clearError: true);
+    try {
+      await _sendPhoneOtp(phone);
+      state = state.copyWith(
+        isLoading: false,
+        pendingFlow: PendingAuthFlow(
+          email: user.email,
+          isSignUp: false,
+          phone: phone,
+          step: AuthOtpStep.phone,
+          returnLocation: returnLocation,
+        ),
+      );
+    } catch (error) {
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _messageFor(error),
+      );
+    }
+  }
+
   Future<void> verifyPhoneCode(String token) async {
     final flow = state.pendingFlow;
     final phone = flow?.phone ?? state.user?.phone;
@@ -313,8 +318,6 @@ class AuthController extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
       final user = await _verifyPhoneOtp(phone: phone, token: token);
-      final preferences = await SharedPreferences.getInstance();
-      await preferences.remove(_pendingPhoneKey);
       state = state.copyWith(
         user: user,
         isLoading: false,
@@ -367,6 +370,9 @@ class AuthController extends StateNotifier<AuthState> {
 
   static String _messageFor(Object error) {
     final message = error.toString().toLowerCase();
+    if (message.contains('error sending confirmation email')) {
+      return 'Supabase no pudo enviar el correo de confirmación. Revisa la configuración SMTP y la plantilla de correo.';
+    }
     if (message.contains('teléfono verificado') ||
         message.contains('phone is not verified')) {
       return 'El celular todavía no aparece verificado. Revisa el código SMS.';
@@ -403,6 +409,15 @@ class AuthController extends StateNotifier<AuthState> {
       return 'No se encontró tu perfil. Contacta soporte para revisar tu cuenta.';
     }
     return 'No se pudo completar la operación. Inténtalo nuevamente.';
+  }
+
+  static String _loginMessageFor(Object error) {
+    final message = error.toString().toLowerCase();
+    if (message.contains('otp_disabled') ||
+        message.contains('signups not allowed for otp')) {
+      return 'No existe una cuenta con ese correo. Regístrate primero.';
+    }
+    return _messageFor(error);
   }
 
   @override

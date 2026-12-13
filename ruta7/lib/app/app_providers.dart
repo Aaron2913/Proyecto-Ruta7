@@ -15,10 +15,22 @@ import '../features/auth/domain/usecases/sign_out_use_case.dart';
 import '../features/auth/domain/usecases/sign_up_use_case.dart';
 import '../features/auth/domain/usecases/verify_email_otp_use_case.dart';
 import '../features/auth/domain/usecases/verify_phone_otp_use_case.dart';
-import '../features/ride_request/data/datasources/mock_ride_data_source.dart';
 import '../features/ride_request/data/datasources/ride_remote_data_source.dart';
+import '../features/ride_request/data/datasources/supabase_ride_remote_data_source.dart';
+import '../features/ride_request/data/datasources/unsupported_ride_data_source.dart';
 import '../features/ride_request/data/repositories/ride_repository_impl.dart';
 import '../features/ride_request/domain/repositories/ride_repository.dart';
+import '../features/ride_request/domain/usecases/request_ride_use_case.dart';
+import '../features/ride_request/domain/usecases/cancel_ride_use_case.dart';
+import '../features/ride_request/domain/usecases/accept_ride_use_case.dart';
+import '../features/ride_request/domain/usecases/update_ride_status_use_case.dart';
+import '../features/ride_request/domain/usecases/watch_ride_use_case.dart';
+import '../features/ride_request/domain/usecases/watch_searching_rides_use_case.dart';
+import '../features/notifications/data/datasources/notification_remote_data_source.dart';
+import '../features/notifications/data/datasources/supabase_notification_remote_data_source.dart';
+import '../features/notifications/data/datasources/unsupported_notification_remote_data_source.dart';
+import '../features/notifications/data/repositories/notification_repository_impl.dart';
+import '../features/notifications/domain/repositories/notification_repository.dart';
 
 final supabaseClientProvider = Provider<SupabaseClient?>(
   (ref) => AppConfig.usesSupabase ? Supabase.instance.client : null,
@@ -49,9 +61,48 @@ final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
 );
 
 final rideDataSourceProvider = Provider<RideRemoteDataSource>(
-  (ref) => const MockRideDataSource(),
+  (ref) {
+    if (!AppConfig.usesSupabase) {
+      return const UnsupportedRideDataSource();
+    }
+    return SupabaseRideRemoteDataSource(ref.watch(supabaseClientProvider)!);
+  },
 );
 
 final rideRepositoryProvider = Provider<RideRepository>(
   (ref) => RideRepositoryImpl(ref.watch(rideDataSourceProvider)),
+);
+
+final requestRideUseCaseProvider = Provider<RequestRideUseCase>(
+  (ref) => RequestRideUseCase(ref.watch(rideRepositoryProvider)),
+);
+final cancelRideUseCaseProvider = Provider<CancelRideUseCase>(
+  (ref) => CancelRideUseCase(ref.watch(rideRepositoryProvider)),
+);
+final acceptRideUseCaseProvider = Provider<AcceptRideUseCase>(
+  (ref) => AcceptRideUseCase(ref.watch(rideRepositoryProvider)),
+);
+final updateRideStatusUseCaseProvider = Provider<UpdateRideStatusUseCase>(
+  (ref) => UpdateRideStatusUseCase(ref.watch(rideRepositoryProvider)),
+);
+final watchRideUseCaseProvider = Provider<WatchRideUseCase>(
+  (ref) => WatchRideUseCase(ref.watch(rideRepositoryProvider)),
+);
+final watchSearchingRidesUseCaseProvider =
+    Provider<WatchSearchingRidesUseCase>(
+  (ref) => WatchSearchingRidesUseCase(ref.watch(rideRepositoryProvider)),
+);
+
+final notificationDataSourceProvider =
+    Provider<NotificationRemoteDataSource>((ref) {
+  if (!AppConfig.usesSupabase) {
+    return const UnsupportedNotificationRemoteDataSource();
+  }
+  return SupabaseNotificationRemoteDataSource(
+    ref.watch(supabaseClientProvider)!,
+  );
+});
+
+final notificationRepositoryProvider = Provider<NotificationRepository>(
+  (ref) => NotificationRepositoryImpl(ref.watch(notificationDataSourceProvider)),
 );

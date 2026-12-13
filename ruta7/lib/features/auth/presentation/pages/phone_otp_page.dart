@@ -41,12 +41,16 @@ class _PhoneOtpPageState extends ConsumerState<PhoneOtpPage> {
   }
 
   Future<void> _verify() async {
+    final returnLocation =
+        ref.read(authControllerProvider).pendingFlow?.returnLocation;
     await ref.read(authControllerProvider.notifier).verifyPhoneCode(_code.text);
     if (!mounted) return;
     final user = ref.read(authControllerProvider).user;
     if (user?.phoneVerified == true) {
       context.go(
-          user!.role.name == 'driver' ? '/driver/approval' : '/client/home');
+        returnLocation ??
+            (user!.role.name == 'driver' ? '/driver/approval' : '/client/home'),
+      );
     }
   }
 
@@ -103,6 +107,7 @@ class _PhoneOtpPageState extends ConsumerState<PhoneOtpPage> {
             OtpCodeField(
               controller: _code,
               onChanged: (_) => setState(() {}),
+              hasError: auth.errorMessage != null,
             ),
             if (auth.errorMessage != null) ...[
               const SizedBox(height: 16),

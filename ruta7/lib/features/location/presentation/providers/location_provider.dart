@@ -28,6 +28,14 @@ class LocationState {
   final bool isServiceEnabled;
   final String? errorMessage;
 
+  bool get hasUsableLocation =>
+      location != null &&
+      !isLoading &&
+      errorMessage == null &&
+      isServiceEnabled &&
+      (permission == LocationPermission.whileInUse ||
+          permission == LocationPermission.always);
+
   LocationState copyWith({
     LocationEntity? location,
     bool? isLoading,

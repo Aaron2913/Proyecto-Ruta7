@@ -5,10 +5,13 @@ import 'package:macara_movilidad/features/ride_request/domain/usecases/request_r
 
 class _RideRepositoryStub implements RideRepository {
   @override
-  Future<void> createRideRequest(RideRequest request) async {}
+  Future<RideRequest> createRideRequest(RideRequest request) async => request;
 
   @override
   Future<void> cancelRideRequest(String requestId) async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -33,6 +36,10 @@ void main() {
       () => useCase(request(latitude: 91)),
       throwsArgumentError,
     );
+    expect(
+      () => useCase(request(latitude: double.nan)),
+      throwsArgumentError,
+    );
   });
 
   test('RequestRideUseCase acepta una solicitud válida', () async {
@@ -40,6 +47,6 @@ void main() {
 
     await useCase(request());
 
-    expect(request().status, RideStatus.requested);
+    expect(request().status, RideStatus.searching);
   });
 }
